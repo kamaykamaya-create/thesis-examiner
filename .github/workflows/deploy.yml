@@ -1,0 +1,32 @@
+name: Deploy HDP PWA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak ZIP dan siapkan pustaka offline
+        run: |
+          unzip -q HDP_PWA.zip -d site
+          npm install --no-save --ignore-scripts --omit=optional pdfjs-dist@3.11.174 mammoth@1.8.0 jspdf@2.5.2
+          mkdir site/vendor
+          cp node_modules/pdfjs-dist/build/pdf.min.js node_modules/pdfjs-dist/build/pdf.worker.min.js node_modules/mammoth/mammoth.browser.min.js node_modules/jspdf/dist/jspdf.umd.min.js site/vendor/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: d
+        uses: actions/deploy-pages@v4
